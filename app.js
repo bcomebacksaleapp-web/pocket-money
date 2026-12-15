@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'pocket-money-transactions-v1';
 const STYLE_KEY = 'pocket-money-style-v1';
 const FIREBASE_CONFIG_KEY = 'pocket-money-firebase-config-v1';
-const APP_VERSION = '1.1.4';
+const APP_VERSION = '1.1.5';
 const CATEGORIES = {
   expense: ['อาหาร', 'เดินทาง', 'ช้อปปิ้ง', 'บิลและค่าสาธารณูปโภค', 'สุขภาพ', 'ความบันเทิง', 'อื่น ๆ'],
   income: ['เงินเดือน', 'งานเสริม', 'ลงทุน', 'ของขวัญ', 'อื่น ๆ'],
@@ -55,13 +55,13 @@ function renderChart(month){
   });
   const values = series.flatMap(item=>[item.inc,item.exp]);
   const peak = Math.max(...values, 0);
-  const rawStep = peak > 0 ? peak / 3 : 10000;
+  const rawStep = peak > 0 ? peak / 5 : 10000;
   const magnitude = 10 ** Math.floor(Math.log10(rawStep));
   const normalized = rawStep / magnitude;
   const step = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude;
-  const scale = step * 3;
+  const scale = step * 5;
   const axisLabel = value => value === 0 ? '฿0' : value >= 1000 && value % 1000 === 0 ? `฿${value/1000}k` : money(value, true);
-  $('chart-y-labels').innerHTML = [3,2,1,0].map(index=>`<span>${axisLabel(step*index)}</span>`).join('');
+  $('chart-y-labels').innerHTML = [5,4,3,2,1,0].map(index=>`<span>${axisLabel(step*index)}</span>`).join('');
   $('chart').innerHTML = series.map(({label,inc,exp})=>{
     const height = n => `${Math.min(100,Math.max(n ? 2 : 0,n/scale*100))}%`;
     return `<div class="bar-group" title="${label}: รายรับ ${money(inc)}, รายจ่าย ${money(exp)}"><span class="bar income" style="height:${height(inc)}"></span><span class="bar expense" style="height:${height(exp)}"></span><span class="bar-month">${label}</span></div>`;

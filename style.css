@@ -85,6 +85,8 @@ h2 { margin: 0 0 5px; color: #29342c; font-size: 15px; font-weight: 650; letter-
 .chart-wrap { height: 194px; display: flex; margin-top: 18px; }
 .y-labels { display: flex; flex-direction: column; justify-content: space-between; padding: 2px 10px 20px 0; color: #9aa39b; font-size: 9px; }
 .chart { position: relative; display: flex; flex: 1; align-items: stretch; justify-content: space-around; background: repeating-linear-gradient(to bottom, transparent 0, transparent 47px, #edf0ec 48px, #edf0ec 49px); }
+.y-labels { flex: 0 0 48px; min-width: 48px; color: #68746b; font-size: 10px; }
+.chart { background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(20% - 1px), #edf0ec calc(20% - 1px), #edf0ec 20%); }
 .bar-group { position: relative; display: flex; width: 12%; height: 100%; align-items: flex-end; justify-content: center; gap: 4px; padding-bottom: 19px; }
 .bar { width: 11px; min-height: 2px; border-radius: 5px 5px 1px 1px; }
 .bar.income { background: #75a884; }
