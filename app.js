@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'pocket-money-transactions-v1';
 const STYLE_KEY = 'pocket-money-style-v1';
 const FIREBASE_CONFIG_KEY = 'pocket-money-firebase-config-v1';
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.1.2';
 const CATEGORIES = {
   expense: ['อาหาร', 'เดินทาง', 'ช้อปปิ้ง', 'บิลและค่าสาธารณูปโภค', 'สุขภาพ', 'ความบันเทิง', 'อื่น ๆ'],
   income: ['เงินเดือน', 'งานเสริม', 'ลงทุน', 'ของขวัญ', 'อื่น ๆ'],
@@ -186,4 +186,46 @@ $('style-toggle').addEventListener('click',()=>{
 });
 try{applyStyle(localStorage.getItem(STYLE_KEY)==='original'?'original':'professional');}catch{applyStyle('professional');}
 render();
-if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+if('serviceWorker' in navigator) window.addEventListener('load',()=>{
+  let waitingWorker=null;
+  let refreshing=false;
+  const updateDialog=$('update-dialog');
+  const showUpdate=worker=>{
+    if(!navigator.serviceWorker.controller||!worker)return;
+    waitingWorker=worker;
+    if(!updateDialog.open)updateDialog.showModal();
+  };
+  const register=async()=>{
+    try{
+      const registration=await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+      if(registration.waiting)showUpdate(registration.waiting);
+      registration.addEventListener('updatefound',()=>{
+        const installing=registration.installing;
+        if(!installing)return;
+        installing.addEventListener('statechange',()=>{
+          if(installing.state==='installed'&&navigator.serviceWorker.controller)showUpdate(installing);
+        });
+      });
+      if(navigator.onLine)registration.update().catch(()=>{});
+      document.addEventListener('visibilitychange',()=>{
+        if(document.visibilityState==='visible'&&navigator.onLine)registration.update().catch(()=>{});
+      });
+      window.setInterval(()=>{if(navigator.onLine)registration.update().catch(()=>{});},60*60*1000);
+    }catch{}
+  };
+  $('close-update-dialog').addEventListener('click',()=>updateDialog.close());
+  $('later-update').addEventListener('click',()=>updateDialog.close());
+  $('apply-update').addEventListener('click',()=>{
+    if(!waitingWorker)return;
+    $('apply-update').disabled=true;
+    $('apply-update').textContent='กำลังอัปเดต…';
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{
+      if(refreshing)return;
+      refreshing=true;
+      window.location.reload();
+    },{once:true});
+    waitingWorker.postMessage({type:'SKIP_WAITING'});
+  });
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{refreshing=true;});
+  register();
+});

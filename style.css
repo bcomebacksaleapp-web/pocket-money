@@ -152,6 +152,12 @@ dialog::backdrop { background: #18231b70; backdrop-filter: blur(3px); }
 .submit-button { width: 100%; margin-top: 21px; }
 .toast { position: fixed; z-index: 5; bottom: calc(20px + env(safe-area-inset-bottom)); left: 50%; padding: 11px 16px; transform: translate(-50%, 12px); border-radius: 10px; background: #28372b; color: #fff; font-size: 12px; opacity: 0; pointer-events: none; transition: .2s; }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
+.update-content { padding: 25px; }
+.update-mark { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 17px; border-radius: 15px; background: var(--mint); color: var(--green); font-size: 27px; }
+.update-content .modal-heading { margin-bottom: 22px; }
+.update-actions { display: flex; justify-content: flex-end; gap: 9px; }
+.update-actions .secondary-button, .update-actions .primary-button { min-height: 42px; padding: 0 15px; }
+@media (max-width: 420px) { .update-actions { flex-direction: column-reverse; } .update-actions button { width: 100%; } }
 
 @media (max-width: 850px) {
   .app-shell { padding-right: 28px; padding-left: 28px; }
