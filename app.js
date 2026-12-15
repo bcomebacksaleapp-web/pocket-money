@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'pocket-money-transactions-v1';
 const STYLE_KEY = 'pocket-money-style-v1';
 const FIREBASE_CONFIG_KEY = 'pocket-money-firebase-config-v1';
-const APP_VERSION = '1.1.5';
+const APP_VERSION = '1.1.7';
 const CATEGORIES = {
   expense: ['อาหาร', 'เดินทาง', 'ช้อปปิ้ง', 'บิลและค่าสาธารณูปโภค', 'สุขภาพ', 'ความบันเทิง', 'อื่น ๆ'],
   income: ['เงินเดือน', 'งานเสริม', 'ลงทุน', 'ของขวัญ', 'อื่น ๆ'],
@@ -256,12 +256,21 @@ if('serviceWorker' in navigator) window.addEventListener('load',()=>{
   $('later-update').addEventListener('click',()=>updateDialog.close());
   $('apply-update').addEventListener('click',()=>{
     if(!waitingWorker)return;
-    $('apply-update').disabled=true;
-    $('apply-update').textContent='กำลังอัปเดต…';
+    const applyButton=$('apply-update');
+    applyButton.disabled=true;
+    applyButton.setAttribute('aria-live','polite');
+    applyButton.textContent='กำลังโหลด 5%';
+    let progress=5;
+    const progressTimer=window.setInterval(()=>{
+      progress=Math.min(progress+Math.ceil(Math.random()*9),92);
+      applyButton.textContent=`กำลังโหลด ${progress}%`;
+    },140);
     navigator.serviceWorker.addEventListener('controllerchange',()=>{
       if(refreshing)return;
       refreshing=true;
-      window.location.reload();
+      window.clearInterval(progressTimer);
+      applyButton.textContent='กำลังโหลด 100%';
+      window.setTimeout(()=>window.location.reload(),250);
     },{once:true});
     waitingWorker.postMessage({type:'SKIP_WAITING'});
   });

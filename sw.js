@@ -1,4 +1,4 @@
-const VERSION='pocket-money-v10';
+const VERSION='pocket-money-v12';
 const FILES=['./','./index.html','./style.css','./style-original.css','./app.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(VERSION).then(cache=>cache.addAll(FILES))));
 self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting();});
