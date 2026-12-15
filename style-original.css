@@ -10,3 +10,5 @@
 
 /* Update prompt */
 .update-content{padding:25px}.update-mark{display:grid;place-items:center;width:46px;height:46px;margin-bottom:17px;border-radius:15px;background:var(--mint);color:var(--green);font-size:27px}.update-content .modal-heading{margin-bottom:22px}.update-actions{display:flex;justify-content:flex-end;gap:9px}.update-actions .secondary-button,.update-actions .primary-button{min-height:42px;padding:0 15px}@media(max-width:420px){.update-actions{flex-direction:column-reverse}.update-actions button{width:100%}}
+/* Transaction editing actions */
+.row-actions{display:flex;align-items:center;justify-content:flex-end;gap:3px}.edit-button{padding:6px 8px;border:0;border-radius:7px;background:transparent;color:var(--green);font-size:11px;font-weight:650;white-space:nowrap}.edit-button:hover{background:var(--mint)}

@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'pocket-money-transactions-v1';
 const STYLE_KEY = 'pocket-money-style-v1';
 const FIREBASE_CONFIG_KEY = 'pocket-money-firebase-config-v1';
-const APP_VERSION = '1.1.2';
+const APP_VERSION = '1.1.3';
 const CATEGORIES = {
   expense: ['อาหาร', 'เดินทาง', 'ช้อปปิ้ง', 'บิลและค่าสาธารณูปโภค', 'สุขภาพ', 'ความบันเทิง', 'อื่น ๆ'],
   income: ['เงินเดือน', 'งานเสริม', 'ลงทุน', 'ของขวัญ', 'อื่น ๆ'],
@@ -12,6 +12,7 @@ const money = (n, compact = false) => new Intl.NumberFormat('th-TH', { style:'cu
 const localDate = (date = new Date()) => { const d = new Date(date.getTime() - date.getTimezoneOffset()*60000); return d.toISOString().slice(0,10); };
 const monthNow = localDate().slice(0,7);
 let transactions = loadTransactions();
+let editingTransactionId = null;
 const $ = (id) => document.getElementById(id);
 
 function loadTransactions(){
@@ -86,7 +87,7 @@ function renderRows(rows){
     const category=escapeHtml(t.category||'อื่น ๆ');
     const date=new Intl.DateTimeFormat('th-TH',{day:'numeric',month:'short',year:'2-digit'}).format(new Date(`${t.date}T12:00:00`));
     const amount=t.type==='income'?`+ ${money(Number(t.amount))}`:`− ${money(Number(t.amount))}`;
-    return `<tr><td><div class="row-name"><span class="row-icon">${CATEGORY_ICONS[t.category]||'◦'}</span>${escapeHtml(t.title)}</div></td><td><span class="category-pill">${category}</span></td><td>${date}</td><td class="align-right ${t.type==='income'?'income-text':'expense-text'}">${amount}</td><td><button class="delete-button" data-delete="${escapeHtml(t.id)}" aria-label="ลบ ${escapeHtml(t.title)}">×</button></td></tr>`;
+    return `<tr><td><div class="row-name"><span class="row-icon">${CATEGORY_ICONS[t.category]||'◦'}</span>${escapeHtml(t.title)}</div></td><td><span class="category-pill">${category}</span></td><td>${date}</td><td class="align-right ${t.type==='income'?'income-text':'expense-text'}">${amount}</td><td><div class="row-actions"><button class="edit-button" data-edit="${escapeHtml(t.id)}" aria-label="แก้ไข ${escapeHtml(t.title)}">แก้ไข</button><button class="delete-button" data-delete="${escapeHtml(t.id)}" aria-label="ลบ ${escapeHtml(t.title)}">×</button></div></td></tr>`;
   }).join('');
   $('empty-state').classList.toggle('visible',visible.length===0);
   $('transaction-rows').closest('table').style.display=visible.length?'table':'none';
@@ -97,13 +98,34 @@ function fillCategories(type, selected){
   if(selected && CATEGORIES[type].includes(selected)) $('entry-category').value=selected;
 }
 function openDialog(){
+  editingTransactionId=null;
   $('transaction-form').reset();
   $('entry-date').value=localDate();
   $('entry-type').value='expense';
+  $('transaction-eyebrow').textContent='รายการใหม่';
+  $('transaction-dialog-title').textContent='เพิ่มธุรกรรม';
+  $('save-transaction').textContent='บันทึกรายการ';
   document.querySelectorAll('.type-option').forEach(b=>b.classList.toggle('selected',b.dataset.type==='expense'));
   fillCategories('expense');
   $('transaction-dialog').showModal();
   setTimeout(()=>$('entry-title').focus(),50);
+}
+function openEditDialog(id){
+  const transaction=transactions.find(t=>t.id===id);
+  if(!transaction)return;
+  editingTransactionId=id;
+  $('transaction-form').reset();
+  $('entry-type').value=transaction.type;
+  $('entry-title').value=transaction.title;
+  $('entry-amount').value=Number(transaction.amount);
+  $('entry-date').value=transaction.date;
+  document.querySelectorAll('.type-option').forEach(button=>button.classList.toggle('selected',button.dataset.type===transaction.type));
+  fillCategories(transaction.type,transaction.category);
+  $('transaction-eyebrow').textContent='แก้ไขรายการ';
+  $('transaction-dialog-title').textContent='แก้ไขธุรกรรม';
+  $('save-transaction').textContent='บันทึกการแก้ไข';
+  $('transaction-dialog').showModal();
+  setTimeout(()=>$('entry-date').focus(),50);
 }
 function toast(message){ const el=$('toast');el.textContent=message;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2200); }
 
@@ -121,10 +143,19 @@ $('transaction-form').addEventListener('submit',event=>{
   event.preventDefault();
   const amount=Number($('entry-amount').value);
   if(!Number.isFinite(amount)||amount<=0){$('entry-amount').setCustomValidity('กรุณาระบุจำนวนเงินที่มากกว่า 0');$('entry-amount').reportValidity();$('entry-amount').setCustomValidity('');return;}
-  transactions.push({id:crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random()}`,type:$('entry-type').value,title:$('entry-title').value.trim(),amount,category:$('entry-category').value,date:$('entry-date').value});
+  const entry={type:$('entry-type').value,title:$('entry-title').value.trim(),amount,category:$('entry-category').value,date:$('entry-date').value};
+  if(editingTransactionId){
+    transactions=transactions.map(transaction=>transaction.id===editingTransactionId?{...transaction,...entry}:transaction);
+    editingTransactionId=null;
+    persist();$('transaction-dialog').close();$('month-filter').value=entry.date.slice(0,7);render();toast('แก้ไขรายการแล้ว');
+    return;
+  }
+  transactions.push({id:crypto.randomUUID?crypto.randomUUID():`${Date.now()}-${Math.random()}`,...entry});
   persist();$('transaction-dialog').close();$('month-filter').value=$('entry-date').value.slice(0,7);render();toast('บันทึกรายการแล้ว');
 });
 $('transaction-rows').addEventListener('click',event=>{
+  const editButton=event.target.closest('[data-edit]');
+  if(editButton){openEditDialog(editButton.dataset.edit);return;}
   const button=event.target.closest('[data-delete]');if(!button)return;
   transactions=transactions.filter(t=>t.id!==button.dataset.delete);persist();render();toast('ลบรายการแล้ว');
 });

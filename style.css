@@ -121,6 +121,9 @@ td:first-child { color: #303c33; font-weight: 600; }
 .expense-text { color: #303c33; font-weight: 650; white-space: nowrap; }
 .delete-button { padding: 5px 8px; border: 0; border-radius: 7px; background: transparent; color: #a6afa8; font-size: 18px; }
 .delete-button:hover { background: #fbefec; color: #c85f4e; }
+.row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
+.edit-button { padding: 6px 8px; border: 0; border-radius: 7px; background: transparent; color: var(--green); font-size: 11px; font-weight: 650; white-space: nowrap; }
+.edit-button:hover { background: var(--mint); }
 .empty-state { display: none; padding: 27px 10px 30px; text-align: center; }
 .empty-state.visible { display: block; }
 .empty-icon { width: 40px; height: 40px; display: grid; place-items: center; margin: 0 auto 11px; border-radius: 13px; background: var(--green-soft); color: var(--green); font-size: 20px; }
