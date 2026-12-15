@@ -1,7 +1,7 @@
 const STORAGE_KEY = 'pocket-money-transactions-v1';
 const STYLE_KEY = 'pocket-money-style-v1';
 const FIREBASE_CONFIG_KEY = 'pocket-money-firebase-config-v1';
-const APP_VERSION = '1.1.3';
+const APP_VERSION = '1.1.4';
 const CATEGORIES = {
   expense: ['อาหาร', 'เดินทาง', 'ช้อปปิ้ง', 'บิลและค่าสาธารณูปโภค', 'สุขภาพ', 'ความบันเทิง', 'อื่น ๆ'],
   income: ['เงินเดือน', 'งานเสริม', 'ลงทุน', 'ของขวัญ', 'อื่น ๆ'],
@@ -237,11 +237,19 @@ if('serviceWorker' in navigator) window.addEventListener('load',()=>{
           if(installing.state==='installed'&&navigator.serviceWorker.controller)showUpdate(installing);
         });
       });
-      if(navigator.onLine)registration.update().catch(()=>{});
+      const checkForUpdate=()=>{
+        if(navigator.onLine)registration.update().catch(()=>{});
+      };
+      checkForUpdate();
+      window.addEventListener('pageshow',checkForUpdate);
+      window.addEventListener('focus',checkForUpdate);
+      window.addEventListener('online',checkForUpdate);
       document.addEventListener('visibilitychange',()=>{
-        if(document.visibilityState==='visible'&&navigator.onLine)registration.update().catch(()=>{});
+        if(document.visibilityState==='visible')checkForUpdate();
       });
-      window.setInterval(()=>{if(navigator.onLine)registration.update().catch(()=>{});},60*60*1000);
+      // Home Screen PWAs on iOS may sleep for long periods; check again when resumed
+      // and periodically while the app stays open.
+      window.setInterval(checkForUpdate,10*60*1000);
     }catch{}
   };
   $('close-update-dialog').addEventListener('click',()=>updateDialog.close());
