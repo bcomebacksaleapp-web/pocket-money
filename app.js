@@ -1,4 +1,7 @@
 const STORAGE_KEY = 'pocket-money-transactions-v1';
+const STYLE_KEY = 'pocket-money-style-v1';
+const FIREBASE_CONFIG_KEY = 'pocket-money-firebase-config-v1';
+const APP_VERSION = '1.1.0';
 const CATEGORIES = {
   expense: ['อาหาร', 'เดินทาง', 'ช้อปปิ้ง', 'บิลและค่าสาธารณูปโภค', 'สุขภาพ', 'ความบันเทิง', 'อื่น ๆ'],
   income: ['เงินเดือน', 'งานเสริม', 'ลงทุน', 'ของขวัญ', 'อื่น ๆ'],
@@ -114,5 +117,61 @@ $('transaction-rows').addEventListener('click',event=>{
   transactions=transactions.filter(t=>t.id!==button.dataset.delete);persist();render();toast('ลบรายการแล้ว');
 });
 $('profile-button').addEventListener('click',()=>toast('ข้อมูลบันทึกอยู่ในอุปกรณ์นี้'));
+$('app-version').textContent=APP_VERSION;
+$('about-version').textContent=APP_VERSION;
+$('about-open').addEventListener('click',()=>$('about-dialog').showModal());
+$('close-about-dialog').addEventListener('click',()=>$('about-dialog').close());
+$('firebase-settings').addEventListener('click',()=>{
+  try{
+    const config=JSON.parse(localStorage.getItem(FIREBASE_CONFIG_KEY)||'{}');
+    $('firebase-api-key').value=config.apiKey||'';
+    $('firebase-auth-domain').value=config.authDomain||'';
+    $('firebase-project-id').value=config.projectId||'';
+    $('firebase-app-id').value=config.appId||'';
+  }catch{}
+  $('firebase-dialog').showModal();
+});
+$('close-firebase-dialog').addEventListener('click',()=>$('firebase-dialog').close());
+$('firebase-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const config={apiKey:$('firebase-api-key').value.trim(),authDomain:$('firebase-auth-domain').value.trim(),projectId:$('firebase-project-id').value.trim(),appId:$('firebase-app-id').value.trim()};
+  try{localStorage.setItem(FIREBASE_CONFIG_KEY,JSON.stringify(config));$('firebase-dialog').close();toast('บันทึก Firebase config ในอุปกรณ์แล้ว');}
+  catch{toast('บันทึก config ไม่สำเร็จ');}
+});
+$('export-backup').addEventListener('click',()=>{
+  const backup={format:'pocket-money-backup',version:1,exportedAt:new Date().toISOString(),transactions};
+  const blob=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download=`pocket-money-backup-${localDate()}.json`;
+  document.body.append(link);link.click();link.remove();URL.revokeObjectURL(url);
+  toast('ดาวน์โหลดไฟล์สำรองแล้ว');
+});
+$('import-backup').addEventListener('click',()=>$('backup-file').click());
+$('backup-file').addEventListener('change',async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    const rows=Array.isArray(data)?data:data?.transactions;
+    if(!Array.isArray(rows)||!rows.every(isValidTransaction))throw new Error('invalid backup');
+    if(!confirm(`กู้คืนข้อมูล ${rows.length} รายการหรือไม่? ข้อมูลปัจจุบันจะถูกแทนที่`))return;
+    transactions=rows.map(t=>({id:t.id,type:t.type,title:t.title,amount:Number(t.amount),category:t.category||'อื่น ๆ',date:t.date}));
+    persist();render();toast(`กู้คืนข้อมูล ${transactions.length} รายการแล้ว`);
+  }catch{toast('ไฟล์ JSON ไม่ถูกต้อง หรืออ่านไฟล์ไม่ได้');}
+  finally{event.target.value='';}
+});
+function applyStyle(style,save=false){
+  const original=style==='original';
+  $('theme-stylesheet').href=original?'./style-original.css':'./style.css';
+  $('style-toggle').textContent=original?'✦':'◐';
+  $('style-toggle').setAttribute('aria-label',original?'เปลี่ยนเป็นสไตล์ใหม่':'เปลี่ยนเป็นสไตล์ดั้งเดิม');
+  $('style-toggle').setAttribute('aria-pressed',String(original));
+  if(save)try{localStorage.setItem(STYLE_KEY,original?'original':'professional');}catch{}
+}
+$('style-toggle').addEventListener('click',()=>{
+  const style=$('theme-stylesheet').getAttribute('href').includes('style-original.css')?'professional':'original';
+  applyStyle(style,true);
+  toast(style==='original'?'เปลี่ยนเป็นสไตล์ดั้งเดิมแล้ว':'เปลี่ยนเป็นสไตล์ใหม่แล้ว');
+});
+try{applyStyle(localStorage.getItem(STYLE_KEY)==='original'?'original':'professional');}catch{applyStyle('professional');}
 render();
 if('serviceWorker' in navigator) window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
